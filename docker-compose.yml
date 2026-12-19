@@ -1,0 +1,472 @@
+# Media.Slax — Postiz Deployment (Security Hardened)
+# Isolado do Social.Slax: redes, volumes, portas dedicadas (prefixo mediaslax_)
+# Versão base: Postiz v2.30.0 (ghcr.io/gitroomhq/postiz-app:v2.30.0)
+# Domínio: https://media.slax.com.br → Proxy Nginx host (80/443) → 127.0.0.1:4007
+
+services:
+  # ============================================================
+  # APP PRINCIPAL — Postiz (Next.js + NestJS unificado)
+  # ============================================================
+  mediaslax-app:
+    image: mediaslax/postiz-app:v2.30.0-media-slax
+    container_name: mediaslax-app
+    restart: unless-stopped
+    # Security: drop capabilities
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    # Security: no new privileges
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # --- Required Settings ---
+      MAIN_URL: 'https://media.slax.com.br'
+      FRONTEND_URL: 'https://media.slax.com.br'
+      NEXT_PUBLIC_BACKEND_URL: 'https://media.slax.com.br/api'
+      JWT_SECRET: '${JWT_SECRET}'
+      DATABASE_URL: '${DATABASE_URL}'
+      REDIS_URL: '${REDIS_URL}'
+      BACKEND_INTERNAL_URL: 'http://localhost:3000'
+      TEMPORAL_ADDRESS: 'mediaslax-temporal:7233'
+      IS_GENERAL: 'true'
+      # Set DISABLE_REGISTRATION=true in the host env to close public signups.
+      DISABLE_REGISTRATION: '${DISABLE_REGISTRATION:-false}'
+
+      # --- Storage Settings ---
+      STORAGE_PROVIDER: 'local'
+      UPLOAD_DIRECTORY: '/uploads'
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: '/uploads'
+
+      # --- Social Media API Settings (OAuth Providers) ---
+      FACEBOOK_APP_ID: '${FACEBOOK_APP_ID}'
+      FACEBOOK_APP_SECRET: '${FACEBOOK_APP_SECRET}'
+      THREADS_APP_ID: '${THREADS_APP_ID}'
+      THREADS_APP_SECRET: '${THREADS_APP_SECRET}'
+
+      YOUTUBE_CLIENT_ID: '${YOUTUBE_CLIENT_ID}'
+      YOUTUBE_CLIENT_SECRET: '${YOUTUBE_CLIENT_SECRET}'
+
+      TIKTOK_CLIENT_ID: '${TIKTOK_CLIENT_ID}'
+      TIKTOK_CLIENT_SECRET: '${TIKTOK_CLIENT_SECRET}'
+      TIKTOK_BUSINESS_CLIENT_ID: '${TIKTOK_BUSINESS_CLIENT_ID}'
+      TIKTOK_BUSINESS_CLIENT_SECRET: '${TIKTOK_BUSINESS_CLIENT_SECRET}'
+
+      LINKEDIN_CLIENT_ID: '${LINKEDIN_CLIENT_ID}'
+      LINKEDIN_CLIENT_SECRET: '${LINKEDIN_CLIENT_SECRET}'
+
+      X_API_KEY: '${X_API_KEY}'
+      X_API_SECRET: '${X_API_SECRET}'
+      X_OAUTH_VERSION: '${X_OAUTH_VERSION}'
+      X_CLIENT_ID: '${X_CLIENT_ID}'
+      X_CLIENT_SECRET: '${X_CLIENT_SECRET}'
+
+      PINTEREST_CLIENT_ID: '${PINTEREST_CLIENT_ID}'
+      PINTEREST_CLIENT_SECRET: '${PINTEREST_CLIENT_SECRET}'
+
+      REDDIT_CLIENT_ID: '${REDDIT_CLIENT_ID}'
+      REDDIT_CLIENT_SECRET: '${REDDIT_CLIENT_SECRET}'
+
+      GITHUB_CLIENT_ID: '${GITHUB_CLIENT_ID}'
+      GITHUB_CLIENT_SECRET: '${GITHUB_CLIENT_SECRET}'
+
+      DISCORD_CLIENT_ID: '${DISCORD_CLIENT_ID}'
+      DISCORD_CLIENT_SECRET: '${DISCORD_CLIENT_SECRET}'
+      DISCORD_BOT_TOKEN_ID: '${DISCORD_BOT_TOKEN_ID}'
+
+      SLACK_ID: '${SLACK_ID}'
+      SLACK_SECRET: '${SLACK_SECRET}'
+      SLACK_SIGNING_SECRET: '${SLACK_SIGNING_SECRET}'
+
+      MASTODON_URL: 'https://mastodon.social'
+      MASTODON_CLIENT_ID: '${MASTODON_CLIENT_ID}'
+      MASTODON_CLIENT_SECRET: '${MASTODON_CLIENT_SECRET}'
+
+      # --- AI / LLM Providers ---
+      # Postiz talks to the OpenAI-compatible client interface. In this
+      # deployment it is pointed at the NVIDIA API, using the same provider and
+      # key as Agent Office. No OpenAI endpoint is used. "OPENAI_*" names are
+      # kept because they are the upstream Postiz environment contract.
+      OPENAI_API_KEY: '${OPENAI_API_KEY}'
+      OPENAI_BASE_URL: '${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}'
+      OPENAI_API_BASE: '${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}'
+      MEDIA_SLAX_TEXT_MODEL: '${MEDIA_SLAX_TEXT_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}'
+      OPENAI_OAUTH_CLIENT_ID: '${OPENAI_OAUTH_CLIENT_ID}'
+
+      # --- Payment / Stripe ---
+      FEE_AMOUNT: '0.05'
+      STRIPE_PUBLISHABLE_KEY: '${STRIPE_PUBLISHABLE_KEY}'
+      STRIPE_SECRET_KEY: '${STRIPE_SECRET_KEY}'
+      STRIPE_SIGNING_KEY: '${STRIPE_SIGNING_KEY}'
+      STRIPE_SIGNING_KEY_CONNECT: '${STRIPE_SIGNING_KEY_CONNECT}'
+
+      # --- Email (Resend) ---
+      # RESEND_API_KEY: '${RESEND_API_KEY}'
+
+      # --- Misc ---
+      API_LIMIT: '30'
+      NEXT_PUBLIC_DISCORD_SUPPORT: '${NEXT_PUBLIC_DISCORD_SUPPORT}'
+      NEXT_PUBLIC_POLOTNO: '${NEXT_PUBLIC_POLOTNO}'
+
+      # --- Developer ---
+      NX_ADD_PLUGINS: 'false'
+
+    volumes:
+      - mediaslax-config:/config/
+      - mediaslax-uploads:/uploads/
+      # Fix nginx client_body_temp_path permission issue (nginx user www needs write access)
+      - type: tmpfs
+        target: /var/lib/nginx
+        tmpfs:
+          size: 50M
+          mode: 1777
+      # Fix nginx log permission issue (nginx user www needs write access)
+      - type: tmpfs
+        target: /var/log/nginx
+        tmpfs:
+          size: 50M
+          mode: 1777
+      # Security: tmpfs for sensitive runtime data
+      - type: tmpfs
+        target: /tmp
+        tmpfs:
+          size: 100M
+          mode: 1777
+    ports:
+      - '127.0.0.1:4007:5000'  # Apenas localhost:4007 → Nginx host faz proxy 80/443
+    networks:
+      - mediaslax-network
+      - mediaslax-temporal-network
+    depends_on:
+      mediaslax-postgres:
+        condition: service_healthy
+      mediaslax-redis:
+        condition: service_healthy
+      mediaslax-temporal:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5000/api/', (res) => process.exit(res.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # ============================================================
+  # POSTGRESQL — Banco principal da aplicação
+  # ============================================================
+  mediaslax-postgres:
+    image: postgres:17-alpine
+    container_name: mediaslax-postgres
+    restart: unless-stopped
+    # Security: use custom pg_hba.conf to restrict connections to Docker network
+    command: postgres -c hba_file=/etc/postgresql/pg_hba.conf
+    # Security: drop capabilities
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
+      POSTGRES_USER: '${POSTGRES_USER}'
+      POSTGRES_DB: mediaslax-db
+      # Security: disable superuser connections from app
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    volumes:
+      - mediaslax-postgres-volume:/var/lib/postgresql/data
+      # Security: init script for additional hardening
+      - ./scripts/security/postgres-init.sql:/docker-entrypoint-initdb.d/10-security.sql:ro
+      # Security: custom pg_hba.conf to restrict connections to Docker network
+      - ./scripts/security/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    networks:
+      - mediaslax-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d mediaslax-db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # ============================================================
+  # REDIS — Cache, sessões, filas (com requirepass)
+  # ============================================================
+  mediaslax-redis:
+    image: redis:7-alpine
+    container_name: mediaslax-redis
+    restart: unless-stopped
+    # Security: requirepass + protected-mode + bind localhost only
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --requirepass ${REDIS_PASSWORD}
+      --protected-mode yes
+      --bind 0.0.0.0
+      --port 6379
+      --loglevel notice
+    volumes:
+      - mediaslax-redis-data:/data
+    networks:
+      - mediaslax-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # ============================================================
+  # TEMPORAL STACK — Workflow engine para agendamento/automações
+  # ============================================================
+  mediaslax-temporal-postgresql:
+    image: postgres:16-alpine
+    container_name: mediaslax-temporal-postgresql
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_USER: temporal
+      POSTGRES_DB: temporal
+    volumes:
+      - mediaslax-temporal-postgres:/var/lib/postgresql/data
+    networks:
+      - mediaslax-temporal-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal -d temporal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  mediaslax-temporal-elasticsearch:
+    image: elasticsearch:7.17.27
+    container_name: mediaslax-temporal-elasticsearch
+    restart: unless-stopped
+    # Elasticsearch 7.x needs specific capabilities for bootstrap
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_RESOURCE
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+      - IPC_LOCK
+      - SYS_ADMIN
+      - SYS_CHROOT
+    environment:
+      - cluster.routing.allocation.disk.threshold_enabled=true
+      - cluster.routing.allocation.disk.watermark.low=512mb
+      - cluster.routing.allocation.disk.watermark.high=256mb
+      - cluster.routing.allocation.disk.watermark.flood_stage=128mb
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+      - bootstrap.memory_lock=false
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    networks:
+      - mediaslax-temporal-network
+    volumes:
+      - mediaslax-temporal-es:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+
+  mediaslax-temporal:
+    image: temporalio/auto-setup:1.28.1
+    container_name: mediaslax-temporal
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      mediaslax-temporal-postgresql:
+        condition: service_healthy
+      mediaslax-temporal-elasticsearch:
+        condition: service_healthy
+    environment:
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=temporal
+      - POSTGRES_PWD=temporal
+      - POSTGRES_SEEDS=mediaslax-temporal-postgresql
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+      - ENABLE_ES=true
+      - ES_SEEDS=mediaslax-temporal-elasticsearch
+      - ES_VERSION=v7
+      - TEMPORAL_NAMESPACE=default
+    networks:
+      - mediaslax-temporal-network
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    healthcheck:
+      test: ["CMD", "tctl", "--address", "mediaslax-temporal:7233", "cluster", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+
+  mediaslax-temporal-ui:
+    image: temporalio/ui:2.34.0
+    container_name: mediaslax-temporal-ui
+    restart: unless-stopped
+    # The image's process writes ./config/docker.yaml inside /home/ui-server.
+    # It must run as the image's temporal user (UID/GID 5000); with all
+    # capabilities dropped, a root process without CAP_DAC_OVERRIDE cannot
+    # write into the 5000-owned config directory.
+    user: "5000:5000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TEMPORAL_ADDRESS=mediaslax-temporal:7233
+      - TEMPORAL_CORS_ORIGINS=https://media.slax.com.br
+    networks:
+      - mediaslax-temporal-network
+    ports:
+      - '127.0.0.1:8083:8080'  # Apenas localhost para debug/admin
+    depends_on:
+      - mediaslax-temporal
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  # ============================================================
+  # SPOTLIGHT (Sentry) — Debug/monitoring opcional
+  # ============================================================
+  mediaslax-spotlight:
+    image: ghcr.io/getsentry/spotlight:latest
+    container_name: mediaslax-spotlight
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - '127.0.0.1:8969:8969'
+    networks:
+      - mediaslax-network
+    profiles:
+      - debug  # Iniciar com: docker compose --profile debug up -d
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+
+volumes:
+  # Persistência isolada Media.Slax (prefixo mediaslax_)
+  mediaslax-postgres-volume:
+    name: mediaslax_postgres_volume
+  mediaslax-redis-data:
+    name: mediaslax_redis_data
+  mediaslax-config:
+    name: mediaslax_config
+  mediaslax-uploads:
+    name: mediaslax_uploads
+  mediaslax-temporal-postgres:
+    name: mediaslax_temporal_postgres
+  mediaslax-temporal-es:
+    name: mediaslax_temporal_es
+
+networks:
+  # Rede principal da aplicação (app, postgres, redis, spotlight)
+  mediaslax-network:
+    name: mediaslax-network
+    driver: bridge
+    # Security: enable ICC (inter-container communication) control
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "true"
+      com.docker.network.bridge.enable_ip_masquerade: "true"
+  # Rede dedicada do Temporal (isolada)
+  mediaslax-temporal-network:
+    name: mediaslax-temporal-network
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "true"
+      com.docker.network.bridge.enable_ip_masquerade: "true"

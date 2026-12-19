@@ -1,0 +1,29 @@
+{
+  "name": "Media.Slax",
+  "short_name": "Media.Slax",
+  "description": "Da primeira ideia ao pr\u00f3ximo grande conte\u00fado",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0B12",
+  "theme_color": "#0B0B12",
+  "icons": [
+    {
+      "src": "/media-slax/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/media-slax/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/media-slax/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

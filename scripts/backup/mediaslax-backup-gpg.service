@@ -1,0 +1,18 @@
+[Unit]
+Description=Media.Slax encrypted backup (PostgreSQL + volumes + production env)
+Documentation=file:///workspace/software-house/projects/media-slax/README.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/workspace/software-house/projects/media-slax
+Environment=MEDIASLAX_ENV_FILE=/home/ubuntu/.config/media-slax/production.env
+Environment=GPG_RECIPIENT=admin@slax.com.br
+Environment=MEDIASLAX_BACKUP_DIR=/var/backups/media-slax
+ExecStart=/workspace/software-house/projects/media-slax/scripts/backup-gpg.sh full
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal

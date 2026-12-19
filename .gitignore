@@ -1,0 +1,66 @@
+# Secrets e credenciais — NUNCA commitar
+.env
+.env.*
+!.env.example
+secrets/
+*.gpg
+backups/
+
+# Local deployment/maintenance helpers that must not carry credentials
+start_stack.sh
+check_pg*.sh
+test_pg*.sh
+test_restart.sh
+restart_with_new_user.sh
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# SSL/Certs
+*.pem
+*.key
+*.crt
+letsencrypt/
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+.temp/
+
+# Coverage
+coverage/
+
+# TypeScript
+*.tsbuildinfo

@@ -1,0 +1,36 @@
+# Temporal Dynamic Configuration for SQL persistence
+# Based on temporalio/docker-builds config/dynamicconfig/development-sql.yaml
+
+# Persistence settings
+persistence.numHistoryShards:
+  - value: 4
+
+# Visibility settings
+visibility.maxPageSize:
+  - value: 1000
+
+# Matching settings
+matching.maxPageSize:
+  - value: 1000
+
+# Worker settings
+worker.maxConcurrentActivityExecutionSize:
+  - value: 10000
+worker.maxConcurrentWorkflowExecutionSize:
+  - value: 10000
+
+# History settings
+history.maxIDLength:
+  - value: 200
+
+# Workflow settings
+workflow.workflowTaskTimeout:
+  - value: "10s"
+
+# Frontend settings
+frontend.namespaceCount:
+  - value: 1000
+
+# Cluster settings
+cluster.enableMembershipExpiryCheck:
+  - value: false
