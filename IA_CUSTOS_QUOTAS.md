@@ -9,7 +9,7 @@
 |---|---|
 | Provedor | NVIDIA, mesma API/chave do Agent Office |
 | Endpoint | `https://integrate.api.nvidia.com/v1` |
-| Modelo de texto | `nvidia/nemotron-3-ultra-550b-a55b` (configurável por `MEDIA_SLAX_TEXT_MODEL`) |
+| Modelo de texto | `nvidia/nemotron-3.5-lightning-30b-a3b` em uso (fallback desde 20/12/2026); padrão do código: `nvidia/nemotron-3-ultra-550b-a55b` (configurável por `MEDIA_SLAX_TEXT_MODEL`) |
 | OpenAI | não usado |
 | Texto/threads/JSON | integrado e testado (endpoint de separação de posts) |
 | Geração de imagens | **não disponível** no endpoint NVIDIA atual (404) |
@@ -52,6 +52,8 @@
   **6,0s** (e em **1,9s** na revalidação final com o link de código-fonte). O gerador de
   posts também foi exercitado (201; eventos até `post-time` em 80,5s).
 - Nenhum botão de imagem/áudio foi declarado operacional sem teste real.
+- Fallback em 20/12/2026: o modelo lightning respondeu à API; `separate-posts` do Media.Slax
+  retornou 201 em 0,7s. O Ultra estava `DEGRADED`.
 
 ## Recomendações
 

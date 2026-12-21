@@ -1,6 +1,6 @@
 # Inteligência artificial — Media.Slax
 
-**Atualizado em 19/12/2026.** Este documento descreve o que foi realmente integrado e
+**Atualizado em 20/12/2026.** Este documento descreve o que foi realmente integrado e
 testado. Nada aqui deve ser lido como disponível sem a verificação indicada.
 
 ## Provedor
@@ -10,7 +10,8 @@ O Media.Slax usa a **mesma API NVIDIA do Agent Office**:
 | Item | Valor |
 |---|---|
 | Endpoint | `https://integrate.api.nvidia.com/v1` |
-| Modelo padrão | `nvidia/nemotron-3-ultra-550b-a55b` |
+| Modelo padrão do código | `nvidia/nemotron-3-ultra-550b-a55b` |
+| Modelo em uso (20/12/2026) | `nvidia/nemotron-3.5-lightning-30b-a3b` — fallback temporário |
 | Chave | a credencial NVIDIA do Agent Office, somente no host |
 | Cliente no Postiz | cliente compatível com OpenAI (contrato original do Postiz) |
 | OpenAI | **não é usado** |
@@ -25,8 +26,17 @@ Variáveis no `production.env` (sem os valores neste documento):
 OPENAI_API_KEY=<chave NVIDIA>
 OPENAI_BASE_URL=https://integrate.api.nvidia.com/v1
 OPENAI_API_BASE=https://integrate.api.nvidia.com/v1
-MEDIA_SLAX_TEXT_MODEL=nvidia/nemotron-3-ultra-550b-a55b
+MEDIA_SLAX_TEXT_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
+# fallback atual; o padrão do código é nvidia/nemotron-3-ultra-550b-a55b
 ```
+
+### Fallback temporário (20/12/2026)
+
+O modelo `nvidia/nemotron-3-ultra-550b-a55b` retornou `DEGRADED` na NVIDIA
+(`HTTP 400 — DEGRADED function cannot be invoked`). O Agent Office e o Media.Slax foram
+temporariamente configurados com `nvidia/nemotron-3.5-lightning-30b-a3b`, que respondeu à
+API e aceitou tool calls. Reverter os dois para o Ultra quando a função voltar; no
+Media.Slax o ponto de troca é `MEDIA_SLAX_TEXT_MODEL` no `production.env`.
 
 ## O que foi implementado no fork
 
@@ -63,6 +73,8 @@ No Postiz, ponta a ponta:
 - O fluxo de geração de posts (`POST /api/posts/generator`) foi executado em 19/12/2026:
   retornou 201 e emitiu os eventos de geração até `post-time` em **80,5s**, sem evento de
   erro. A renderização final dos cards no navegador não foi capturada nesta auditoria.
+- Em 20/12/2026, com o fallback `nvidia/nemotron-3.5-lightning-30b-a3b`,
+  `POST /api/posts/separate-posts` retornou 201 em 0,7s.
 - Login, APIs autenticadas, biblioteca de mídia (upload e exclusão autenticados) e
   endpoints de usuário foram testados com a conta do proprietário.
 - O endpoint de imagens e o fluxo de imagens **não são considerados operacionais**.

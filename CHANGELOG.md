@@ -1,5 +1,16 @@
 # Changelog — Media.Slax
 
+## 2026-12-20 — Fallback temporário do modelo NVIDIA
+
+- O modelo `nvidia/nemotron-3-ultra-550b-a55b` retornou `DEGRADED` na API NVIDIA
+  (`HTTP 400 — DEGRADED function cannot be invoked`).
+- Agent Office e Media.Slax foram temporariamente configurados com
+  `nvidia/nemotron-3.5-lightning-30b-a3b`; o Media.Slax foi recriado e a IA de texto
+  respondeu `201` em `0,7s` no teste de separação de posts.
+- O Agent Office voltou a responder e criou novamente o projeto da missão Strix.
+- As configurações originais foram preservadas em backup no host para reversão quando o
+  modelo Ultra voltar.
+
 ## 2026-12-19 — Entrega final
 
 ### Identidade e experiência

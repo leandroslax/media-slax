@@ -92,6 +92,9 @@ início do projeto). O domínio ativo é `media.slax.com.br`.
   podem passar desse tempo; o fork usa 300s + `proxy_buffering off` em `/api/`.
 - O `OpenaiService` do fork desativa o “thinking” do modelo NVIDIA para tarefas de texto
   curtas. Os demais fluxos (agente/Copilot) usam o mesmo endpoint e podem ser mais lentos.
+- Em 20/12/2026 o modelo `nvidia/nemotron-3-ultra-550b-a55b` retornou `DEGRADED` na NVIDIA.
+  Media.Slax e Agent Office foram configurados com o fallback
+  `nvidia/nemotron-3.5-lightning-30b-a3b`; reverter para o Ultra quando o modelo voltar.
 
 ## Backup e restauração
 

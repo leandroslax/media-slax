@@ -80,8 +80,10 @@ Procedimentos completos: **[docs/OPERACOES.md](docs/OPERACOES.md)**. A imagem do
 
 - Provedor: a mesma API NVIDIA usada pelo Agent Office.
 - Endpoint OpenAI-compatible: `https://integrate.api.nvidia.com/v1`.
-- Modelo de texto: `nvidia/nemotron-3-ultra-550b-a55b`, configurável por
+- Modelo de texto padrão do código: `nvidia/nemotron-3-ultra-550b-a55b`, configurável por
   `MEDIA_SLAX_TEXT_MODEL`.
+- **Fallback em uso (20/12/2026):** o Nemotron 3 Ultra está `DEGRADED` na NVIDIA; Agent Office
+  e Media.Slax estão temporariamente com `nvidia/nemotron-3.5-lightning-30b-a3b`.
 - Não há chamadas à OpenAI.
 - Limitações atuais e custos: **[docs/IA.md](docs/IA.md)**. O endpoint NVIDIA configurado
   oferece texto/chat e Responses API, mas não geração de imagens nem áudio; os botões de
